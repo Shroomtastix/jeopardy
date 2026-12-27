@@ -41,7 +41,7 @@
       top: 0;
       z-index: 20;
     }
-    .brand { display: flex; align-items: center; gap: 12px; }
+    .brand { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
     .brand h1 { margin: 0; font-size: 1.25rem; letter-spacing: 0.04em; color: var(--accent); }
     .round-badge {
       background: var(--panel);
@@ -50,6 +50,14 @@
       border-radius: 999px;
       font-size: 0.85rem;
       color: var(--accent-2);
+    }
+    .pool-badge {
+      background: rgba(34, 197, 94, 0.14);
+      border: 1px solid rgba(34, 197, 94, 0.45);
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      color: #bbf7d0;
     }
     .controls { display: flex; flex-wrap: wrap; gap: 8px; }
     button {
@@ -144,18 +152,33 @@
       background: #091840;
       border: 1px solid var(--border);
       border-radius: 12px;
-      padding: 14px 10px;
+      padding: 12px 10px;
       text-align: center;
       font-weight: 800;
-      font-size: 0.95rem;
+      font-size: 0.9rem;
       text-transform: uppercase;
       letter-spacing: 0.04em;
       color: var(--accent-2);
-      min-height: 70px;
+      min-height: 78px;
       display: flex;
+      flex-direction: column;
       align-items: center;
       justify-content: center;
+      gap: 6px;
     }
+    .cat-swap-btn {
+      font-size: 0.72rem;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: rgba(56, 189, 248, 0.14);
+      border: 1px solid rgba(56, 189, 248, 0.4);
+      color: #bae6fd;
+      text-transform: none;
+      letter-spacing: 0;
+      font-weight: 600;
+    }
+    .cat-swap-btn:hover { background: rgba(56, 189, 248, 0.3); }
+
     .tile {
       background: var(--card);
       border: 1px solid var(--border);
@@ -231,12 +254,7 @@
       cursor: zoom-in;
     }
 
-    .mic-row {
-      display: flex;
-      gap: 8px;
-      align-items: center;
-      margin: 12px 0;
-    }
+    .mic-row { display: flex; gap: 8px; align-items: center; margin: 12px 0; }
     .mic-row input {
       flex: 1;
       padding: 10px 12px;
@@ -290,6 +308,13 @@
     .steal-panel.open { display: block; }
     .steal-players { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
 
+    .cat-pool-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+      gap: 8px;
+      margin-top: 12px;
+    }
+
     .modal-footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px; margin-top: 16px; }
 
     .lightbox {
@@ -336,12 +361,13 @@
     <div class="brand">
       <h1>GEOGRAFIE JEOPARDY</h1>
       <span class="round-badge" id="roundBadge">Runde 1</span>
+      <span class="pool-badge" id="poolBadge">Pool: 300/300 frei</span>
     </div>
     <div class="controls">
       <button id="addPlayerBtn">➕ Spieler</button>
       <button class="primary" id="newRoundBtn">✨ Neue Runde</button>
-      <button id="apiKeyBtn">🔑 API-Key</button>
       <button id="historyBtn">📜 Historie</button>
+      <button id="saveLoadBtn">💾 Save/Load</button>
       <button class="danger" id="resetBtn">↺ Reset</button>
     </div>
   </header>
@@ -378,7 +404,7 @@
       </div>
 
       <div class="steal-panel" id="stealPanel">
-        <div style="font-weight:700;color:#bae6fd;" id="stealHeading">Steal-Chance! Wer versucht es für die Hälfte der Punkte?</div>
+        <div style="font-weight:700;color:#bae6fd;" id="stealHeading">Steal-Chance!</div>
         <div class="steal-players" id="stealPlayers"></div>
         <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap;">
           <button id="noStealBtn">Niemand / Lösung zeigen & weiter</button>
@@ -396,31 +422,46 @@
     </div>
   </div>
 
-  <div class="modal-backdrop" id="apiModal">
+  <div class="modal-backdrop" id="swapModal">
     <div class="modal">
-      <h2 style="margin-top:0;">Gemini API-Key</h2>
-      <p style="color:var(--muted);line-height:1.5;">
-        Der Key wird nur lokal in deinem Browser gespeichert (<code>localStorage</code>) und nicht auf GitHub veröffentlicht.
-        Damit generiert <strong>„✨ Neue Runde“</strong> live 6 neue Kategorien à 5 Fragen.
+      <h2 style="margin-top:0;">Kategorie austauschen (Offline-Pool)</h2>
+      <p style="color:var(--muted);margin-top:0;">
+        Wähle eine der 20 Kategorien. Es werden bevorzugt noch ungespielte Fragen aus deinem Profil gezogen.
       </p>
-      <input id="apiKeyInput" type="password" placeholder="AIza..." style="width:100%;padding:10px 12px;border-radius:10px;border:1px solid var(--border);background:#071028;color:var(--text);font-size:1rem;" />
+      <div class="cat-pool-grid" id="catPoolGrid"></div>
       <div class="modal-footer">
-        <button id="clearApiKeyBtn" class="danger">Key löschen</button>
-        <div style="display:flex;gap:8px;">
-          <button id="cancelApiKeyBtn">Abbrechen</button>
-          <button class="primary" id="saveApiKeyBtn">Speichern</button>
-        </div>
+        <button id="recycleCatBtn">♻️ Ungespielte Pool-Reset</button>
+        <button id="closeSwapBtn">Abbrechen</button>
       </div>
     </div>
   </div>
 
   <div class="modal-backdrop" id="historyModal">
     <div class="modal">
-      <h2 style="margin-top:0;">Gespielte Fragen (Historie)</h2>
+      <h2 style="margin-top:0;">Gespielte Fragen (Profil-Historie)</h2>
+      <div id="profileInfo" style="font-size:0.85rem;color:var(--accent-2);margin-bottom:10px;"></div>
       <div id="historyList" style="display:flex;flex-direction:column;gap:8px;color:var(--muted);"></div>
       <div class="modal-footer">
-        <button id="clearHistoryBtn" class="danger">Historie leeren</button>
+        <button id="clearSeenBtn" class="danger">Gesperrte Fragen freigeben</button>
         <button id="closeHistoryBtn">Schließen</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="saveLoadModal">
+    <div class="modal">
+      <h2 style="margin-top:0;">Spielstand & Historie (Export / Import)</h2>
+      <p style="color:var(--muted);line-height:1.5;">
+        Da GitHub Pages ohne eigenen Server keine IP-Adressen speichert, läuft dein Profil lokal im Browser.
+        Hier kannst du deinen Stand kopieren und auf einem anderen Gerät einfügen.
+      </p>
+      <textarea id="saveJsonArea" rows="7" style="width:100%;padding:10px;border-radius:10px;border:1px solid var(--border);background:#071028;color:var(--text);font-family:monospace;font-size:0.82rem;"></textarea>
+      <div class="modal-footer">
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button id="copySaveBtn">📋 Kopieren</button>
+          <button class="primary" id="importSaveBtn">📥 Laden</button>
+        </div>
+        <button id="closeSaveLoadBtn">Schließen</button>
       </div>
     </div>
   </div>
@@ -433,81 +474,58 @@
 
   <script>
     (function() {
-      const STORAGE_KEY = "jeopardy_geografie_state_v26";
-      const API_KEY_STORAGE = "jeopardy_gemini_api_key";
+      const STORAGE_KEY = "jeopardy_geografie_state_v28_pool300";
+      const USER_ID_KEY = "jeopardy_user_profile_id";
       const POINT_VALUES = [100, 200, 300, 400, 500];
+      const CATEGORY_POOL = [{"title": "Wahrzeichen", "clues": [{"id": "cat0-q0", "q": "Dieses Bauwerk in Paris wurde 1889 zur Weltausstellung eröffnet.", "a": "Eiffelturm", "wiki": "Eiffel Tower"}, {"id": "cat0-q1", "q": "Antikes Amphitheater im Herzen Roms.", "a": "Kolosseum", "wiki": "Colosseum"}, {"id": "cat0-q2", "q": "Berühmtes Opernhaus im Hafen von Sydney.", "a": "Sydney Opera House", "wiki": "Sydney Opera House"}, {"id": "cat0-q3", "q": "Inka-Ruinenstadt hoch in den peruanischen Anden.", "a": "Machu Picchu", "wiki": "Machu Picchu"}, {"id": "cat0-q4", "q": "Antikes Grabmal-Bauwerk in Gizeh.", "a": "Große Pyramide von Gizeh", "wiki": "Great Pyramid of Giza"}, {"id": "cat0-q5", "q": "Chinesisches Festungsbauwerk über Tausende Kilometer.", "a": "Chinesische Mauer", "wiki": "Great Wall of China"}, {"id": "cat0-q6", "q": "Hängebrücke in San Francisco in Rostrot.", "a": "Golden Gate Bridge", "wiki": "Golden Gate Bridge"}, {"id": "cat0-q7", "q": "Felsengebilde mit berühmtem Tempel in Jordanien.", "a": "Petra", "wiki": "Petra"}, {"id": "cat0-q8", "q": "Marmor-Mausoleum in Agra, Indien.", "a": "Taj Mahal", "wiki": "Taj Mahal"}, {"id": "cat0-q9", "q": "Glockenturm in Pisa, der für seine Schräglage bekannt ist.", "a": "Schiefer Turm von Pisa", "wiki": "Leaning Tower of Pisa"}, {"id": "cat0-q10", "q": "Antiker Tempelhügel über Athen.", "a": "Akropolis", "wiki": "Acropolis of Athens"}, {"id": "cat0-q11", "q": "Monumentaler Steinkreis in Südengland.", "a": "Stonehenge", "wiki": "Stonehenge"}, {"id": "cat0-q12", "q": "Kathedrale in Barcelona, an der seit 1882 gebaut wird.", "a": "Sagrada Família", "wiki": "Sagrada Família"}, {"id": "cat0-q13", "q": "Brücke in London mit zwei Türmen und Zugmechanismus.", "a": "Tower Bridge", "wiki": "Tower Bridge"}, {"id": "cat0-q14", "q": "Berühmte Statue im Hafen von New York.", "a": "Freiheitsstatue", "wiki": "Statue of Liberty"}]}, {"title": "Ikonen im Porträt", "clues": [{"id": "cat1-q0", "q": "Italienisches Universalgenie der Renaissance (u. a. Mona Lisa).", "a": "Leonardo da Vinci", "wiki": "Leonardo da Vinci"}, {"id": "cat1-q1", "q": "Physiker, der die Relativitätstheorie prägte.", "a": "Albert Einstein", "wiki": "Albert Einstein"}, {"id": "cat1-q2", "q": "Südafrikanischer Bürgerrechtler und erster schwarzer Präsident.", "a": "Nelson Mandela", "wiki": "Nelson Mandela"}, {"id": "cat1-q3", "q": "Doppelte Nobelpreisträgerin im Bereich Radioaktivität.", "a": "Marie Curie", "wiki": "Marie Curie"}, {"id": "cat1-q4", "q": "Komponist der 9. Sinfonie („Ode an die Freude“).", "a": "Ludwig van Beethoven", "wiki": "Ludwig van Beethoven"}, {"id": "cat1-q5", "q": "Britischer Naturforscher und Autor von „Über die Entstehung der Arten“.", "a": "Charles Darwin", "wiki": "Charles Darwin"}, {"id": "cat1-q6", "q": "Spanischer Maler, Mitbegründer des Kubismus.", "a": "Pablo Picasso", "wiki": "Pablo Picasso"}, {"id": "cat1-q7", "q": "Griechischer Philosoph und Lehrer von Alexander dem Großen.", "a": "Aristoteles", "wiki": "Aristotle"}, {"id": "cat1-q8", "q": "Indischer Führer der gewaltfreien Unabhängigkeitsbewegung.", "a": "Mahatma Gandhi", "wiki": "Mahatma Gandhi"}, {"id": "cat1-q9", "q": "Argentinischer Fußball-Weltmeister von 1986.", "a": "Diego Maradona", "wiki": "Diego Maradona"}, {"id": "cat1-q10", "q": "US-Astronaut, der 1969 als erster Mensch den Mond betrat.", "a": "Neil Armstrong", "wiki": "Neil Armstrong"}, {"id": "cat1-q11", "q": "Schwedische Klimaaktivistin, die „Fridays for Future“ mitprägte.", "a": "Greta Thunberg", "wiki": "Greta Thunberg"}, {"id": "cat1-q12", "q": "Ägyptische Königin der Antike aus der Ptolemäer-Dynastie.", "a": "Kleopatra VII.", "wiki": "Cleopatra"}, {"id": "cat1-q13", "q": "Österreichischer Komponist aus Salzburg („Die Zauberflöte“).", "a": "Wolfgang Amadeus Mozart", "wiki": "Wolfgang Amadeus Mozart"}, {"id": "cat1-q14", "q": "Deutsche Bundeskanzlerin von 2005 bis 2021.", "a": "Angela Merkel", "wiki": "Angela Merkel"}]}, {"title": "Flüsse & Seen", "clues": [{"id": "cat2-q0", "q": "Längster Strom Afrikas.", "a": "Nil", "wiki": "Nile"}, {"id": "cat2-q1", "q": "Tiefster Süßwassersee der Erde in Sibirien.", "a": "Baikalsee", "wiki": "Lake Baikal"}, {"id": "cat2-q2", "q": "Strom, der durch Wien, Bratislava, Budapest und Belgrad fließt.", "a": "Donau", "wiki": "Danube"}, {"id": "cat2-q3", "q": "Fluss mit dem größten Wasservolumen der Erde.", "a": "Amazonas", "wiki": "Amazon River"}, {"id": "cat2-q4", "q": "Grenzfluss zwischen Deutschland, Frankreich und der Schweiz.", "a": "Rhein", "wiki": "Rhine"}, {"id": "cat2-q5", "q": "Größter See Nordamerikas nach Fläche (Teil der Great Lakes).", "a": "Oberer See", "wiki": "Lake Superior"}, {"id": "cat2-q6", "q": "Längster Fluss Chinas und Asiens.", "a": "Jangtsekiang", "wiki": "Yangtze"}, {"id": "cat2-q7", "q": "Salziger See zwischen Israel und Jordanien.", "a": "Totes Meer", "wiki": "Dead Sea"}, {"id": "cat2-q8", "q": "Fluss, an dem Kairo liegt.", "a": "Nil", "wiki": "Nile"}, {"id": "cat2-q9", "q": "Größter See Afrikas.", "a": "Victoriasee", "wiki": "Lake Victoria"}, {"id": "cat2-q10", "q": "Fluss, der durch London fließt.", "a": "Themse", "wiki": "River Thames"}, {"id": "cat2-q11", "q": "Grenzfluss zwischen den USA und Mexiko (im Spanischen oft Río Bravo).", "a": "Rio Grande", "wiki": "Rio Grande"}, {"id": "cat2-q12", "q": "Hochgelegener See in den Anden zwischen Peru und Bolivien.", "a": "Titicacasee", "wiki": "Lake Titicaca"}, {"id": "cat2-q13", "q": "Fluss, der durch Rom fließt.", "a": "Tiber", "wiki": "Tiber"}, {"id": "cat2-q14", "q": "Längster Fluss Deutschlands.", "a": "Rhein", "wiki": "Rhine"}]}, {"title": "Hauptstädte", "clues": [{"id": "cat3-q0", "q": "Hauptstadt von Japan.", "a": "Tokio", "wiki": "Tokyo"}, {"id": "cat3-q1", "q": "Hauptstadt von Kanada.", "a": "Ottawa", "wiki": "Ottawa"}, {"id": "cat3-q2", "q": "Hauptstadt von Australien.", "a": "Canberra", "wiki": "Canberra"}, {"id": "cat3-q3", "q": "Hauptstadt von Island.", "a": "Reykjavík", "wiki": "Reykjavik"}, {"id": "cat3-q4", "q": "Hauptstadt von Brasilien.", "a": "Brasília", "wiki": "Brasília"}, {"id": "cat3-q5", "q": "Hauptstadt von Norwegen.", "a": "Oslo", "wiki": "Oslo"}, {"id": "cat3-q6", "q": "Hauptstadt von Ägypten.", "a": "Kairo", "wiki": "Cairo"}, {"id": "cat3-q7", "q": "Hauptstadt von Südkorea.", "a": "Seoul", "wiki": "Seoul"}, {"id": "cat3-q8", "q": "Hauptstadt von Argentinien.", "a": "Buenos Aires", "wiki": "Buenos Aires"}, {"id": "cat3-q9", "q": "Hauptstadt von Marokko.", "a": "Rabat", "wiki": "Rabat"}, {"id": "cat3-q10", "q": "Hauptstadt von Finnland.", "a": "Helsinki", "wiki": "Helsinki"}, {"id": "cat3-q11", "q": "Hauptstadt von Thailand.", "a": "Bangkok", "wiki": "Bangkok"}, {"id": "cat3-q12", "q": "Hauptstadt von Peru.", "a": "Lima", "wiki": "Lima"}, {"id": "cat3-q13", "q": "Hauptstadt von Portugal.", "a": "Lissabon", "wiki": "Lisbon"}, {"id": "cat3-q14", "q": "Hauptstadt von Kenia.", "a": "Nairobi", "wiki": "Nairobi"}]}, {"title": "Gebirge & Inseln", "clues": [{"id": "cat4-q0", "q": "Höchster Berg der Erde.", "a": "Mount Everest", "wiki": "Mount Everest"}, {"id": "cat4-q1", "q": "Größte Insel der Welt (ohne Kontinente).", "a": "Grönland", "wiki": "Greenland"}, {"id": "cat4-q2", "q": "Vulkaninsel im Mittelmeer mit dem Ätna.", "a": "Sizilien", "wiki": "Sicily"}, {"id": "cat4-q3", "q": "Gebirgszug entlang der Westküste Südamerikas.", "a": "Anden", "wiki": "Andes"}, {"id": "cat4-q4", "q": "Archipel vor der Küste Ecuadors mit endemischer Tierwelt.", "a": "Galápagos-Inseln", "wiki": "Galápagos Islands"}, {"id": "cat4-q5", "q": "Hochgebirge in Europa mit dem Mont Blanc.", "a": "Alpen", "wiki": "Alps"}, {"id": "cat4-q6", "q": "Inselstaat im Indischen Ozean, bekannt für Lemuren.", "a": "Madagaskar", "wiki": "Madagascar"}, {"id": "cat4-q7", "q": "Gebirgszug in Nordamerika („Felsengebirge“).", "a": "Rocky Mountains", "wiki": "Rocky Mountains"}, {"id": "cat4-q8", "q": "Größte Insel im Mittelmeer.", "a": "Sizilien", "wiki": "Sicily"}, {"id": "cat4-q9", "q": "Vulkaninsel im Pazifik, Teil der USA.", "a": "Hawaii", "wiki": "Hawaii"}, {"id": "cat4-q10", "q": "Gebirge zwischen Europa und Asien in Russland.", "a": "Ural", "wiki": "Ural Mountains"}, {"id": "cat4-q11", "q": "Insel im Atlantik, die zu Großbritannien gehört.", "a": "Großbritannien", "wiki": "Great Britain"}, {"id": "cat4-q12", "q": "Gebirgszug in Nordafrika (Marokko, Algerien, Tunesien).", "a": "Atlasgebirge", "wiki": "Atlas Mountains"}, {"id": "cat4-q13", "q": "Karibikinsel, auf der Havanna liegt.", "a": "Kuba", "wiki": "Cuba"}, {"id": "cat4-q14", "q": "Höchster Berg Afrikas.", "a": "Kilimandscharo", "wiki": "Mount Kilimanjaro"}]}, {"title": "Wissenschaft & Welt", "clues": [{"id": "cat5-q0", "q": "Planet mit dem auffälligsten Ringsystem.", "a": "Saturn", "wiki": "Saturn"}, {"id": "cat5-q1", "q": "Kleinster Ozean der Erde.", "a": "Arktischer Ozean", "wiki": "Arctic Ocean"}, {"id": "cat5-q2", "q": "Meeresenge zwischen Spanien und Marokko.", "a": "Straße von Gibraltar", "wiki": "Strait of Gibraltar"}, {"id": "cat5-q3", "q": "Wüste im Süden Afrikas.", "a": "Kalahari", "wiki": "Kalahari Desert"}, {"id": "cat5-q4", "q": "Klimazone rund um den Äquator mit hoher Luftfeuchtigkeit.", "a": "Tropischer Regenwald", "wiki": "Tropical rainforest"}, {"id": "cat5-q5", "q": "Größter Planet unseres Sonnensystems.", "a": "Jupiter", "wiki": "Jupiter"}, {"id": "cat5-q6", "q": "Linie bei 0° Breite, die die Erde teilt.", "a": "Äquator", "wiki": "Equator"}, {"id": "cat5-q7", "q": "Instrument zur Messung des Luftdrucks.", "a": "Barometer", "wiki": "Barometer"}, {"id": "cat5-q8", "q": "Erdzeitalter bzw. Phänomen der Plattentektonik bei Erdbeben.", "a": "Subduktion", "wiki": "Subduction"}, {"id": "cat5-q9", "q": "Wärmste Schicht der Erdatmosphäre bzw. Ozeanstrom im Atlantik.", "a": "Golfstrom", "wiki": "Gulf Stream"}, {"id": "cat5-q10", "q": "Größter Ozean der Erde.", "a": "Pazifischer Ozean", "wiki": "Pacific Ocean"}, {"id": "cat5-q11", "q": "Gas, das den größten Teil der Erdatmosphäre ausmacht.", "a": "Stickstoff", "wiki": "Nitrogen"}, {"id": "cat5-q12", "q": "Breitengrad bei rund 66,5° Nord.", "a": "Nördlicher Polarkreis", "wiki": "Arctic Circle"}, {"id": "cat5-q13", "q": "Kontinent mit den meisten Ländern.", "a": "Afrika", "wiki": "Africa"}, {"id": "cat5-q14", "q": "Einheit zur Messung von Erdbebenstärken (klassisch).", "a": "Richterskala", "wiki": "Richter scale"}]}, {"title": "Flaggen & Farben", "clues": [{"id": "cat6-q0", "q": "Welche Nation hat ein rotes Ahornblatt in der Mitte der Flagge?", "a": "Kanada", "wiki": "Flag of Canada"}, {"id": "cat6-q1", "q": "Einziges Land der Welt mit einer nicht-rechteckigen Flagge.", "a": "Nepal", "wiki": "Flag of Nepal"}, {"id": "cat6-q2", "q": "Land mit rotem Kreis auf weißem Grund.", "a": "Japan", "wiki": "Flag of Japan"}, {"id": "cat6-q3", "q": "Südamerikanisches Land mit grün-gelb-blauer Flagge.", "a": "Brasilien", "wiki": "Flag of Brazil"}, {"id": "cat6-q4", "q": "Flagge mit blau-weißem Streifenmuster und Kreuz oben links.", "a": "Griechenland", "wiki": "Flag of Greece"}, {"id": "cat6-q5", "q": "Skandinavisches Land mit gelbem Kreuz auf blauem Grund.", "a": "Schweden", "wiki": "Flag of Sweden"}, {"id": "cat6-q6", "q": "Land mit roter Flagge und weißem Halbmond samt Stern.", "a": "Türkei", "wiki": "Flag of Turkey"}, {"id": "cat6-q7", "q": "Flagge mit schwarz-rot-goldenen Querstreifen.", "a": "Deutschland", "wiki": "Flag of Germany"}, {"id": "cat6-q8", "q": "Land mit grün-weiß-rotem Trikolore-Streifen und Adler im Wappen.", "a": "Mexiko", "wiki": "Flag of Mexico"}, {"id": "cat6-q9", "q": "Inselstaat mit Union Jack und Sternbild Kreuz des Südens.", "a": "Australien", "wiki": "Flag of Australia"}, {"id": "cat6-q10", "q": "Land mit weiß-rotem Schachbrett bzw. rot-weiß-roten Streifen in Mitteleuropa.", "a": "Österreich", "wiki": "Flag of Austria"}, {"id": "cat6-q11", "q": "Quadratische Flagge mit weißem Kreuz auf rotem Grund.", "a": "Schweiz", "wiki": "Flag of Switzerland"}, {"id": "cat6-q12", "q": "Land mit grüner Flagge und weißem Zederbaum in der Mitte.", "a": "Libanon", "wiki": "Flag of Lebanon"}, {"id": "cat6-q13", "q": "Land mit rot-weiß-blauem Trikolore-Muster in Westeuropa.", "a": "Frankreich", "wiki": "Flag of France"}, {"id": "cat6-q14", "q": "Afrikanisches Land mit grün-gelb-roter Flagge und schwarzem Stern.", "a": "Ghana", "wiki": "Flag of Ghana"}]}, {"title": "Naturwunder", "clues": [{"id": "cat7-q0", "q": "Größtes Korallenriff-System der Erde.", "a": "Great Barrier Reef", "wiki": "Great Barrier Reef"}, {"id": "cat7-q1", "q": "Berühmte tiefe Schlucht in Arizona, USA.", "a": "Grand Canyon", "wiki": "Grand Canyon"}, {"id": "cat7-q2", "q": "Wasserfälle an der Grenze zwischen Sambia und Simbabwe.", "a": "Victoriafälle", "wiki": "Victoria Falls"}, {"id": "cat7-q3", "q": "Größte heiße Wüste der Erde.", "a": "Sahara", "wiki": "Sahara"}, {"id": "cat7-q4", "q": "Aktiver Vulkan auf der Insel Honshū in Japan.", "a": "Fuji", "wiki": "Mount Fuji"}, {"id": "cat7-q5", "q": "Geysir- und Vulkanlandschaft in Wyoming, USA.", "a": "Yellowstone-Nationalpark", "wiki": "Yellowstone National Park"}, {"id": "cat7-q6", "q": "Wasserfallsystem an der Grenze Argentinien/Brasilien.", "a": "Iguazú-Wasserfälle", "wiki": "Iguazu Falls"}, {"id": "cat7-q7", "q": "Unterirdisches Höhlensystem in Vietnam (größte bekannte Höhle).", "a": "Son-Doong-Höhle", "wiki": "Hang Son Doong"}, {"id": "cat7-q8", "q": "Salzwüste in Bolivien, die bei Regen spiegelt.", "a": "Salar de Uyuni", "wiki": "Salar de Uyuni"}, {"id": "cat7-q9", "q": "Nordlicht-Phänomen in hohen Breiten.", "a": "Polarlicht", "wiki": "Aurora"}, {"id": "cat7-q10", "q": "Steilküste in Irland aus sechseckigen Basaltsäulen.", "a": "Giant’s Causeway", "wiki": "Giant's Causeway"}, {"id": "cat7-q11", "q": "Küste in Australien mit Kalksteinsäulen („Zwölf Apostel“).", "a": "Great Ocean Road", "wiki": "Great Ocean Road"}, {"id": "cat7-q12", "q": "Tiefster Punkt der Festland-Erde am Toten Meer / Jordan-Graben.", "a": "Senke am Toten Meer", "wiki": "Dead Sea"}, {"id": "cat7-q13", "q": "Fjordlandschaft im Westen Norwegens.", "a": "Geirangerfjord", "wiki": "Geirangerfjord"}, {"id": "cat7-q14", "q": "Korallen-Atollgruppe im Indischen Ozean.", "a": "Malediven", "wiki": "Maldives"}]}, {"title": "Weltrekorde", "clues": [{"id": "cat8-q0", "q": "Höchstes Gebäude der Welt in Dubai.", "a": "Burj Khalifa", "wiki": "Burj Khalifa"}, {"id": "cat8-q1", "q": "Flächenmäßig größtes Land der Erde.", "a": "Russland", "wiki": "Russia"}, {"id": "cat8-q2", "q": "Kleinster anerkannter Staat der Welt.", "a": "Vatikanstadt", "wiki": "Vatican City"}, {"id": "cat8-q3", "q": "Tiefster Punkt der Weltmeere im Pazifik.", "a": "Marianengraben", "wiki": "Mariana Trench"}, {"id": "cat8-q4", "q": "Längster künstlich angelegter Kanal für Hochseeschiffe in Ägypten.", "a": "Suezkanal", "wiki": "Suez Canal"}, {"id": "cat8-q5", "q": "Bevölkerungsreichstes Land der Erde (um 2025/2026).", "a": "Indien", "wiki": "India"}, {"id": "cat8-q6", "q": "Höchster Wasserfall der Welt in Venezuela.", "a": "Angel Falls", "wiki": "Angel Falls"}, {"id": "cat8-q7", "q": "Trockenste nicht-polare Wüste der Erde in Südamerika.", "a": "Atacama-Wüste", "wiki": "Atacama Desert"}, {"id": "cat8-q8", "q": "Längste Landesgrenze zwischen zwei Staaten.", "a": "Kanada und USA", "wiki": "Canada–United States border"}, {"id": "cat8-q9", "q": "Größtes Land nach Fläche in Südamerika.", "a": "Brasilien", "wiki": "Brazil"}, {"id": "cat8-q10", "q": "Höchste Eisenbahnbrücke der Welt in Indien (Chenab).", "a": "Chenab-Brücke", "wiki": "Chenab Bridge"}, {"id": "cat8-q11", "q": "Größter Binnensee bzw. Salzsee der Erde.", "a": "Kaspisches Meer", "wiki": "Caspian Sea"}, {"id": "cat8-q12", "q": "Am weitesten südlich gelegene Stadt der Welt (in Chile/Argentinien-Region).", "a": "Puerto Williams", "wiki": "Puerto Williams"}, {"id": "cat8-q13", "q": "Größtes Einkaufszentrum nach Fläche (oft genannt: Dubai Mall).", "a": "Dubai Mall", "wiki": "Dubai Mall"}, {"id": "cat8-q14", "q": "Längster Tunnel der Welt (Eisenbahn, Schweiz).", "a": "Gotthard-Basistunnel", "wiki": "Gotthard Base Tunnel"}]}, {"title": "Sprachen & Länder", "clues": [{"id": "cat9-q0", "q": "Einziges Land Südamerikas mit Portugiesisch als Amtssprache.", "a": "Brasilien", "wiki": "Brazil"}, {"id": "cat9-q1", "q": "Land mit vier Landessprachen in Europa (Deutsch, Französisch, Italienisch, Rätoromanisch).", "a": "Schweiz", "wiki": "Switzerland"}, {"id": "cat9-q2", "q": "Sprache, in der „Arigatō“ Danke bedeutet.", "a": "Japanisch", "wiki": "Japanese language"}, {"id": "cat9-q3", "q": "Land des historischen Maya-Reiches mit Chichén Itzá.", "a": "Mexiko", "wiki": "Chichen Itza"}, {"id": "cat9-q4", "q": "Alpenrepublik mit Deutsch als Amtssprache.", "a": "Österreich", "wiki": "Austria"}, {"id": "cat9-q5", "q": "Meistgesprochene Sprache in Spanien.", "a": "Spanisch", "wiki": "Spanish language"}, {"id": "cat9-q6", "q": "Sprache, die in Ägypten Amtssprache ist.", "a": "Arabisch", "wiki": "Arabic"}, {"id": "cat9-q7", "q": "Land, in dem Tagalog/Filipino gesprochen wird.", "a": "Philippinen", "wiki": "Philippines"}, {"id": "cat9-q8", "q": "Sprache in Brasilien.", "a": "Portugiesisch", "wiki": "Portuguese"}, {"id": "cat9-q9", "q": "Land mit Ungarisch als Amtssprache.", "a": "Ungarn", "wiki": "Hungary"}, {"id": "cat9-q10", "q": "Sprache in Irland neben Englisch.", "a": "Irisch", "wiki": "Irish language"}, {"id": "cat9-q11", "q": "Land mit Griechisch als Amtssprache.", "a": "Griechenland", "wiki": "Greece"}, {"id": "cat9-q12", "q": "Sprache in Polen.", "a": "Polnisch", "wiki": "Polish language"}, {"id": "cat9-q13", "q": "Land, in dem Hindi offizielle Sprache ist.", "a": "Indien", "wiki": "India"}, {"id": "cat9-q14", "q": "Sprache in den Niederlanden.", "a": "Niederländisch", "wiki": "Dutch language"}]}, {"title": "Meere & Inseln", "clues": [{"id": "cat10-q0", "q": "Inselstaat im Nordatlantik mit Geysiren.", "a": "Island", "wiki": "Iceland"}, {"id": "cat10-q1", "q": "Große Insel im Indischen Ozean vor Ostafrika.", "a": "Madagaskar", "wiki": "Madagascar"}, {"id": "cat10-q2", "q": "Salziges Binnenmeer zwischen Jordanien und Israel.", "a": "Totes Meer", "wiki": "Dead Sea"}, {"id": "cat10-q3", "q": "Mittelmeerinsel, geteilt in Nord und Süd.", "a": "Zypern", "wiki": "Cyprus"}, {"id": "cat10-q4", "q": "Stadtstaat und Insel in Südostasien.", "a": "Singapur", "wiki": "Singapore"}, {"id": "cat10-q5", "q": "Randmeer des Atlantiks zwischen Großbritannien und Skandinavien.", "a": "Nordsee", "wiki": "North Sea"}, {"id": "cat10-q6", "q": "Binnenmeer in Nordeuropa.", "a": "Ostsee", "wiki": "Baltic Sea"}, {"id": "cat10-q7", "q": "Meer zwischen Europa und Afrika.", "a": "Mittelmeer", "wiki": "Mediterranean Sea"}, {"id": "cat10-q8", "q": "Inselgruppe im Atlantik vor Marokko (zu Spanien).", "a": "Kanarische Inseln", "wiki": "Canary Islands"}, {"id": "cat10-q9", "q": "Indonesische Insel, bekannt für Strände und Tempel.", "a": "Bali", "wiki": "Bali"}, {"id": "cat10-q10", "q": "Inselstaat im Pazifik östlich von Australien.", "a": "Neuseeland", "wiki": "New Zealand"}, {"id": "cat10-q11", "q": "Meer zwischen Saudi-Arabien und Afrika.", "a": "Rotes Meer", "wiki": "Red Sea"}, {"id": "cat10-q12", "q": "Große Insel im Indischen Ozean südlich von Indien.", "a": "Sri Lanka", "wiki": "Sri Lanka"}, {"id": "cat10-q13", "q": "Insel im Ärmelkanal bzw. Nordatlantik zu Dänemark.", "a": "Grönland", "wiki": "Greenland"}, {"id": "cat10-q14", "q": "Archipel im Atlantik zu Portugal (bekannt für Kraterseen).", "a": "Azoren", "wiki": "Azores"}]}, {"title": "Städte der Welt", "clues": [{"id": "cat11-q0", "q": "Stadt auf zwei Kontinenten am Bosporus.", "a": "Istanbul", "wiki": "Istanbul"}, {"id": "cat11-q1", "q": "US-Metropole mit Central Park.", "a": "New York City", "wiki": "New York City"}, {"id": "cat11-q2", "q": "Spanische Hafenstadt mit Sagrada Família.", "a": "Barcelona", "wiki": "Sagrada Família"}, {"id": "cat11-q3", "q": "Italienische Lagunenstadt mit Gondeln.", "a": "Venedig", "wiki": "Venice"}, {"id": "cat11-q4", "q": "US-Stadt mit Golden Gate Bridge.", "a": "San Francisco", "wiki": "Golden Gate Bridge"}, {"id": "cat11-q5", "q": "Deutsche Hafenstadt an der Elbe.", "a": "Hamburg", "wiki": "Hamburg"}, {"id": "cat11-q6", "q": "Stadt der Lichter an der Seine.", "a": "Paris", "wiki": "Paris"}, {"id": "cat11-q7", "q": "Metropole in Bayern mit Oktoberfest.", "a": "München", "wiki": "Munich"}, {"id": "cat11-q8", "q": "Stadt in den Vereinigten Arabischen Emiraten mit Wolkenkratzern.", "a": "Dubai", "wiki": "Dubai"}, {"id": "cat11-q9", "q": "Hauptstadt von Schottland mit Burg.", "a": "Edinburgh", "wiki": "Edinburgh"}, {"id": "cat11-q10", "q": "Hafenstadt in Brasilien mit Zuckerhut.", "a": "Rio de Janeiro", "wiki": "Rio de Janeiro"}, {"id": "cat11-q11", "q": "Stadt in den Niederlanden mit Grachten.", "a": "Amsterdam", "wiki": "Amsterdam"}, {"id": "cat11-q12", "q": "Spanische Hauptstadt mit Prado-Museum.", "a": "Madrid", "wiki": "Madrid"}, {"id": "cat11-q13", "q": "Schweizer Stadt am Zürichsee.", "a": "Zürich", "wiki": "Zurich"}, {"id": "cat11-q14", "q": "US-Stadt bekannt für Hollywood.", "a": "Los Angeles", "wiki": "Los Angeles"}]}, {"title": "Europa kompakt", "clues": [{"id": "cat12-q0", "q": "Halbinsel in Nordeuropa mit Norwegen und Schweden.", "a": "Skandinavische Halbinsel", "wiki": "Scandinavian Peninsula"}, {"id": "cat12-q1", "q": "Meerenge zwischen England und Frankreich.", "a": "Straße von Dover", "wiki": "Strait of Dover"}, {"id": "cat12-q2", "q": "Kleinstaat in den Pyrenäen zwischen Spanien und Frankreich.", "a": "Andorra", "wiki": "Andorra"}, {"id": "cat12-q3", "q": "Fluss, der durch Prag fließt.", "a": "Moldau", "wiki": "Vltava"}, {"id": "cat12-q4", "q": "Gebirge zwischen Spanien und Frankreich.", "a": "Pyrenäen", "wiki": "Pyrenees"}, {"id": "cat12-q5", "q": "Land mit den meisten Seen in Europa (oft „Land der tausend Seen“).", "a": "Finnland", "wiki": "Finland"}, {"id": "cat12-q6", "q": "Bucht bzw. Meer zwischen Schweden und Finnland.", "a": "Bottnischer Meerbusen", "wiki": "Gulf of Bothnia"}, {"id": "cat12-q7", "q": "Hauptstadt von Kroatien.", "a": "Zagreb", "wiki": "Zagreb"}, {"id": "cat12-q8", "q": "Stadt in Belgien, Sitz vieler EU-Institutionen.", "a": "Brüssel", "wiki": "Brussels"}, {"id": "cat12-q9", "q": "Halbinsel in Südeuropa mit Griechenland.", "a": "Balkanhalbinsel", "wiki": "Balkans"}, {"id": "cat12-q10", "q": "Fluss, der durch Budapest fließt.", "a": "Donau", "wiki": "Danube"}, {"id": "cat12-q11", "q": "Inselstaat westlich von Großbritannien.", "a": "Irland", "wiki": "Ireland"}, {"id": "cat12-q12", "q": "Land, zu dem Korsika gehört.", "a": "Frankreich", "wiki": "France"}, {"id": "cat12-q13", "q": "Fluss, der durch Madrid fließt (kleiner Fluss).", "a": "Manzanares", "wiki": "Manzanares"}, {"id": "cat12-q14", "q": "Höchster Berg Deutschlands.", "a": "Zugspitze", "wiki": "Zugspitze"}]}, {"title": "Asien kompakt", "clues": [{"id": "cat13-q0", "q": "Wüste in Zentralasien (Mongolei/China).", "a": "Gobi", "wiki": "Gobi Desert"}, {"id": "cat13-q1", "q": "Halbinsel zwischen Persischem Golf und Rotem Meer.", "a": "Arabische Halbinsel", "wiki": "Arabian Peninsula"}, {"id": "cat13-q2", "q": "Land mit dem Himalaya-Königreich im Süden.", "a": "Nepal", "wiki": "Nepal"}, {"id": "cat13-q3", "q": "Fluss in Indien, der als heilig gilt.", "a": "Ganges", "wiki": "Ganges"}, {"id": "cat13-q4", "q": "Archipel-Staat in Südostasien mit über 17.000 Inseln.", "a": "Indonesien", "wiki": "Indonesia"}, {"id": "cat13-q5", "q": "Hochland in Zentralasien („Dach der Welt“).", "a": "Tibet", "wiki": "Tibet"}, {"id": "cat13-q6", "q": "Meer zwischen Japan und dem asiatischen Festland.", "a": "Japanisches Meer", "wiki": "Sea of Japan"}, {"id": "cat13-q7", "q": "Land, in dem Angkor Wat liegt.", "a": "Kambodscha", "wiki": "Cambodia"}, {"id": "cat13-q8", "q": "Wichtige Wasserstraße zwischen Malaysia und Sumatra.", "a": "Straße von Malakka", "wiki": "Strait of Malacca"}, {"id": "cat13-q9", "q": "Hauptstadt von Vietnam.", "a": "Hanoi", "wiki": "Hanoi"}, {"id": "cat13-q10", "q": "Land mit der Hauptstadt Riad.", "a": "Saudi-Arabien", "wiki": "Saudi Arabia"}, {"id": "cat13-q11", "q": "Fluss durch Südostasien (u. a. Laos, Kambodscha, Vietnam).", "a": "Mekong", "wiki": "Mekong"}, {"id": "cat13-q12", "q": "Land mit dem Kaspischen Meer im Westen und Zentralasien.", "a": "Kasachstan", "wiki": "Kazakhstan"}, {"id": "cat13-q13", "q": "Inselstaat vor der Küste Chinas.", "a": "Taiwan", "wiki": "Taiwan"}, {"id": "cat13-q14", "q": "Stadt in Indien, bekannt als „Pink City“.", "a": "Jaipur", "wiki": "Jaipur"}]}, {"title": "Amerika entdecken", "clues": [{"id": "cat14-q0", "q": "Kanal, der Atlantik und Pazifik in Mittelamerika verbindet.", "a": "Panamakanal", "wiki": "Panama Canal"}, {"id": "cat14-q1", "q": "Größtes Land Nordamerikas nach Fläche.", "a": "Kanada", "wiki": "Canada"}, {"id": "cat14-q2", "q": "Südlichste Region Südamerikas.", "a": "Patagonien", "wiki": "Patagonia"}, {"id": "cat14-q3", "q": "Wasserfälle zwischen den USA und Kanada.", "a": "Niagarafälle", "wiki": "Niagara Falls"}, {"id": "cat14-q4", "q": "Land in Südamerika mit den Anden und Atacama.", "a": "Chile", "wiki": "Chile"}, {"id": "cat14-q5", "q": "Bucht im Südosten der USA.", "a": "Golf von Mexiko", "wiki": "Gulf of Mexico"}, {"id": "cat14-q6", "q": "Inselstaat in der Karibik mit Reggae-Wurzeln.", "a": "Jamaika", "wiki": "Jamaica"}, {"id": "cat14-q7", "q": "Gebirge im Osten der USA.", "a": "Appalachen", "wiki": "Appalachian Mountains"}, {"id": "cat14-q8", "q": "Größter Regenwald der Erde in Südamerika.", "a": "Amazonas-Regenwald", "wiki": "Amazon rainforest"}, {"id": "cat14-q9", "q": "Hauptstadt von Kolumbien.", "a": "Bogotá", "wiki": "Bogotá"}, {"id": "cat14-q10", "q": "Halbinsel in Mexiko mit Maya-Stätten.", "a": "Yucatán", "wiki": "Yucatán Peninsula"}, {"id": "cat14-q11", "q": "Land mit der Hauptstadt Ottawa.", "a": "Kanada", "wiki": "Canada"}, {"id": "cat14-q12", "q": "Südamerikanisches Land bekannt für Tango.", "a": "Argentinien", "wiki": "Argentina"}, {"id": "cat14-q13", "q": "Meeresstraße an der Südspitze Südamerikas.", "a": "Magellanstraße", "wiki": "Strait of Magellan"}, {"id": "cat14-q14", "q": "US-Bundesstaat mit dem Denali.", "a": "Alaska", "wiki": "Alaska"}]}, {"title": "Afrika entdecken", "clues": [{"id": "cat15-q0", "q": "Land der Pyramiden in Nordafrika.", "a": "Ägypten", "wiki": "Egypt"}, {"id": "cat15-q1", "q": "Wüste im südlichen Afrika an der Atlantikküste.", "a": "Namib", "wiki": "Namib Desert"}, {"id": "cat15-q2", "q": "Land am Horn von Afrika mit Addis Abeba.", "a": "Äthiopien", "wiki": "Ethiopia"}, {"id": "cat15-q3", "q": "Südlichstes Land auf dem afrikanischen Festland.", "a": "Südafrika", "wiki": "South Africa"}, {"id": "cat15-q4", "q": "Inselstaat westlich von Senegal im Atlantik.", "a": "Kap Verde", "wiki": "Cape Verde"}, {"id": "cat15-q5", "q": "Land mit dem Serengeti-Nationalpark.", "a": "Tansania", "wiki": "Tanzania"}, {"id": "cat15-q6", "q": "Nordafrikanisches Land mit Marrakesch.", "a": "Marokko", "wiki": "Morocco"}, {"id": "cat15-q7", "q": "Fluss in Westafrika, der in den Golf von Guinea mündet.", "a": "Niger", "wiki": "Niger River"}, {"id": "cat15-q8", "q": "Land mit der Hauptstadt Accra.", "a": "Ghana", "wiki": "Ghana"}, {"id": "cat15-q9", "q": "Land in Ostafrika mit Nairobi.", "a": "Kenia", "wiki": "Kenya"}, {"id": "cat15-q10", "q": "Größtes Land Afrikas nach Fläche.", "a": "Algerien", "wiki": "Algeria"}, {"id": "cat15-q11", "q": "Land mit Karthago-Ruinen in Nordafrika.", "a": "Tunesien", "wiki": "Tunisia"}, {"id": "cat15-q12", "q": "Wüstenstaat im Süden Afrikas mit Gaborone.", "a": "Botswana", "wiki": "Botswana"}, {"id": "cat15-q13", "q": "Fluss in Zentralafrika (zweitlängster Afrikas).", "a": "Kongo", "wiki": "Congo River"}, {"id": "cat15-q14", "q": "Land im südlichen Afrika mit den Victoriafällen (Anteil).", "a": "Sambia", "wiki": "Zambia"}]}, {"title": "Ozeanien & Polar", "clues": [{"id": "cat16-q0", "q": "Kontinent mit Kängurus und Koalas.", "a": "Australien", "wiki": "Australia"}, {"id": "cat16-q1", "q": "Südlicher Ozean rund um die Antarktis.", "a": "Südlicher Ozean", "wiki": "Southern Ocean"}, {"id": "cat16-q2", "q": "Südpol-Kontinent ohne ständige Bevölkerung.", "a": "Antarktika", "wiki": "Antarctica"}, {"id": "cat16-q3", "q": "Hauptstadt von Neuseeland.", "a": "Wellington", "wiki": "Wellington"}, {"id": "cat16-q4", "q": "Inselstaat im Pazifik mit Suva.", "a": "Fidschi", "wiki": "Fiji"}, {"id": "cat16-q5", "q": "Größte Stadt Australiens.", "a": "Sydney", "wiki": "Sydney"}, {"id": "cat16-q6", "q": "Rotes Monolith-Wahrzeichen im Outback Australiens.", "a": "Uluru", "wiki": "Uluru"}, {"id": "cat16-q7", "q": "Inselstaat im Pazifik mit Port Moresby.", "a": "Papua-Neuguinea", "wiki": "Papua New Guinea"}, {"id": "cat16-q8", "q": "Polar-Archipel in Norwegen (Spitzbergen).", "a": "Svalbard", "wiki": "Svalbard"}, {"id": "cat16-q9", "q": "Inselgruppe im Pazifik mit Bora Bora.", "a": "Französisch-Polynesien", "wiki": "French Polynesia"}, {"id": "cat16-q10", "q": "Inselstaat im Südpazifik mit Nukuʻalofa.", "a": "Tonga", "wiki": "Tonga"}, {"id": "cat16-q11", "q": "Wüste im Inneren Australiens (Teil des Outbacks).", "a": "Great Victoria Desert", "wiki": "Great Victoria Desert"}, {"id": "cat16-q12", "q": "Meeresstraße zwischen Australien und Tasmanien.", "a": "Bass-Straße", "wiki": "Bass Strait"}, {"id": "cat16-q13", "q": "Insel südlich des australischen Festlands.", "a": "Tasmanien", "wiki": "Tasmania"}, {"id": "cat16-q14", "q": "Eisschelf in der Antarktis.", "a": "Ross-Schelfeis", "wiki": "Ross Ice Shelf"}]}, {"title": "Kultur & Küche", "clues": [{"id": "cat17-q0", "q": "Herkunftsland von Sushi und Ramen.", "a": "Japan", "wiki": "Japan"}, {"id": "cat17-q1", "q": "Traditionelles Gericht aus Spanien mit Reis und Safran.", "a": "Paella", "wiki": "Paella"}, {"id": "cat17-q2", "q": "Herkunftsland von Pizza und Pasta.", "a": "Italien", "wiki": "Italy"}, {"id": "cat17-q3", "q": "Gewürzmischung bzw. Gericht aus Indien.", "a": "Curry", "wiki": "Curry"}, {"id": "cat17-q4", "q": "Südamerikanisches Getränk aus gerösteten Blättern (Kalebasse).", "a": "Mate", "wiki": "Mate"}, {"id": "cat17-q5", "q": "Herkunftsland von Kimchi.", "a": "Südkorea", "wiki": "South Korea"}, {"id": "cat17-q6", "q": "Österreichische Mehlspeise mit Schokolade und Marillenmarmelade.", "a": "Sachertorte", "wiki": "Sachertorte"}, {"id": "cat17-q7", "q": "Herkunftsland von Croissants (in der Populärkultur).", "a": "Frankreich", "wiki": "France"}, {"id": "cat17-q8", "q": "Mexikanisches Gericht aus Mais-Tortillas.", "a": "Tacos", "wiki": "Taco"}, {"id": "cat17-q9", "q": "Herkunftsland von Falafel und Hummus (weit verbreitet).", "a": "Levante", "wiki": "Levantine cuisine"}, {"id": "cat17-q10", "q": "Belgische Spezialität neben Waffeln.", "a": "Schokolade", "wiki": "Belgian chocolate"}, {"id": "cat17-q11", "q": "Teezeremonie-Land in Ostasien.", "a": "Japan", "wiki": "Japanese tea ceremony"}, {"id": "cat17-q12", "q": "Herkunftsland von Ceviche.", "a": "Peru", "wiki": "Ceviche"}, {"id": "cat17-q13", "q": "Griechischer Käse aus Schafs-/Ziegenmilch.", "a": "Feta", "wiki": "Feta"}, {"id": "cat17-q14", "q": "Traditionelles Gericht in Deutschland mit Kohl und Würsten.", "a": "Sauerkraut", "wiki": "Sauerkraut"}]}, {"title": "Verkehr & Routen", "clues": [{"id": "cat18-q0", "q": "Historische Handelsroute zwischen China und dem Mittelmeer.", "a": "Seidenstraße", "wiki": "Silk Road"}, {"id": "cat18-q1", "q": "Eisenbahnstrecke quer durch Russland.", "a": "Transsibirische Eisenbahn", "wiki": "Trans-Siberian Railway"}, {"id": "cat18-q2", "q": "Tunnel zwischen England und Frankreich.", "a": "Eurotunnel", "wiki": "Channel Tunnel"}, {"id": "cat18-q3", "q": "Wasserstraße zwischen Nord- und Ostsee in Deutschland.", "a": "Nord-Ostsee-Kanal", "wiki": "Kiel Canal"}, {"id": "cat18-q4", "q": "Brücke über den Öresund zwischen Dänemark und Schweden.", "a": "Öresundbrücke", "wiki": "Oresund Bridge"}, {"id": "cat18-q5", "q": "Fernstraße durch die USA von Chicago nach Santa Monica.", "a": "Route 66", "wiki": "U.S. Route 66"}, {"id": "cat18-q6", "q": "Schifffahrtskanal in Ägypten.", "a": "Suezkanal", "wiki": "Suez Canal"}, {"id": "cat18-q7", "q": "Schifffahrtskanal in Mittelamerika.", "a": "Panamakanal", "wiki": "Panama Canal"}, {"id": "cat18-q8", "q": "Großer Flughafen in Frankfurt am Main.", "a": "Flughafen Frankfurt", "wiki": "Frankfurt Airport"}, {"id": "cat18-q9", "q": "Alpenpass in der Schweiz (historisch wichtig).", "a": "Gotthardpass", "wiki": "Gotthard Pass"}, {"id": "cat18-q10", "q": "Hafenstadt in den Niederlanden (größter Hafen Europas).", "a": "Rotterdam", "wiki": "Port of Rotterdam"}, {"id": "cat18-q11", "q": "Hochgeschwindigkeitszug in Japan.", "a": "Shinkansen", "wiki": "Shinkansen"}, {"id": "cat18-q12", "q": "Flughafen in London mit den meisten Passagieren.", "a": "Heathrow", "wiki": "London Heathrow Airport"}, {"id": "cat18-q13", "q": "Straße in Venedig (Wasserweg).", "a": "Canal Grande", "wiki": "Grand Canal"}, {"id": "cat18-q14", "q": "Fjordfähren-Route entlang Norwegens Küste.", "a": "Hurtigruten", "wiki": "Hurtigruten"}]}, {"title": "Wetter & Klima", "clues": [{"id": "cat19-q0", "q": "Saisonale Windsysteme in Südasien.", "a": "Monsun", "wiki": "Monsun"}, {"id": "cat19-q1", "q": "Tropischer Wirbelsturm im Atlantik.", "a": "Hurrikan", "wiki": "Hurricane"}, {"id": "cat19-q2", "q": "Tropischer Wirbelsturm im Nordwestpazifik.", "a": "Taifun", "wiki": "Typhoon"}, {"id": "cat19-q3", "q": "Klimaphänomen im Pazifik mit Erwärmung.", "a": "El Niño", "wiki": "El Niño"}, {"id": "cat19-q4", "q": "Klimaphänomen im Pazifik mit Abkühlung.", "a": "La Niña", "wiki": "La Niña"}, {"id": "cat19-q5", "q": "Fallwind an den Alpen.", "a": "Föhn", "wiki": "Foehn wind"}, {"id": "cat19-q6", "q": "Gebiet mit extrem wenig Niederschlag.", "a": "Wüste", "wiki": "Desert"}, {"id": "cat19-q7", "q": "Dauerhaft gefrorener Boden in Polarregionen.", "a": "Permafrost", "wiki": "Permafrost"}, {"id": "cat19-q8", "q": "Klimazone in Mitteleuropa.", "a": "Gemäßigte Zone", "wiki": "Temperate climate"}, {"id": "cat19-q9", "q": "Wetterphänomen mit Trichterwolke und Bodenkontakt.", "a": "Tornado", "wiki": "Tornado"}, {"id": "cat19-q10", "q": "Maß für die Luftfeuchtigkeit in Prozent.", "a": "Relative Luftfeuchtigkeit", "wiki": "Humidity"}, {"id": "cat19-q11", "q": "Wolkenart, die oft Gewitter bringt.", "a": "Cumulonimbus", "wiki": "Cumulonimbus cloud"}, {"id": "cat19-q12", "q": "Grenzlinie der Baumgrenze in Richtung Pole.", "a": "Baumgrenze", "wiki": "Tree line"}, {"id": "cat19-q13", "q": "Eisschicht auf den Polen.", "a": "Polarkappe", "wiki": "Polar ice cap"}, {"id": "cat19-q14", "q": "Jahreszeitliche Verschiebung durch Erdachsenneigung.", "a": "Jahreszeiten", "wiki": "Season"}]}];
 
-      const FALLBACK_BOARD = {
-        roundNumber: 1,
-        categories: [
-          {
-            title: "Wahrzeichen",
-            clues: [
-              { q: "Dieses Bauwerk in Paris wurde 1889 zur Weltausstellung eröffnet.", a: "Eiffelturm", wiki: "Eiffel Tower" },
-              { q: "Antikes Amphitheater im Herzen Roms.", a: "Kolosseum", wiki: "Colosseum" },
-              { q: "Berühmtes Opernhaus im Hafen von Sydney.", a: "Sydney Opera House", wiki: "Sydney Opera House" },
-              { q: "Inka-Ruinenstadt hoch in den peruanischen Anden.", a: "Machu Picchu", wiki: "Machu Picchu" },
-              { q: "Antikes Grabmal-Bauwerk in Gizeh.", a: "Große Pyramide von Gizeh", wiki: "Great Pyramid of Giza" }
-            ]
-          },
-          {
-            title: "Ikonen im Porträt",
-            clues: [
-              { q: "Italienisches Universalgenie der Renaissance (u. a. Mona Lisa).", a: "Leonardo da Vinci", wiki: "Leonardo da Vinci" },
-              { q: "Physiker, der die Relativitätstheorie prägte.", a: "Albert Einstein", wiki: "Albert Einstein" },
-              { q: "Südafrikanischer Bürgerrechtler und erster schwarzer Präsident.", a: "Nelson Mandela", wiki: "Nelson Mandela" },
-              { q: "Doppelte Nobelpreisträgerin im Bereich Radioaktivität.", a: "Marie Curie", wiki: "Marie Curie" },
-              { q: "Komponist der 9. Sinfonie („Ode an die Freude“).", a: "Ludwig van Beethoven", wiki: "Ludwig van Beethoven" }
-            ]
-          },
-          {
-            title: "Flüsse & Seen",
-            clues: [
-              { q: "Längster Strom Afrikas.", a: "Nil", wiki: "Nile" },
-              { q: "Tiefster Süßwassersee der Erde in Sibirien.", a: "Baikalsee", wiki: "Lake Baikal" },
-              { q: "Strom, der durch Wien, Bratislava, Budapest und Belgrad fließt.", a: "Donau", wiki: "Donau" },
-              { q: "Fluss mit dem größten Wasservolumen der Erde.", a: "Amazonas", wiki: "Amazon River" },
-              { q: "Grenzfluss zwischen Deutschland, Frankreich und der Schweiz.", a: "Rhein", wiki: "Rhine" }
-            ]
-          },
-          {
-            title: "Hauptstädte",
-            clues: [
-              { q: "Hauptstadt von Japan.", a: "Tokio", wiki: "Tokyo" },
-              { q: "Hauptstadt von Kanada.", a: "Ottawa", wiki: "Ottawa" },
-              { q: "Hauptstadt von Australien.", a: "Canberra", wiki: "Canberra" },
-              { q: "Hauptstadt von Island.", a: "Reykjavík", wiki: "Reykjavik" },
-              { q: "Hauptstadt von Brasilien.", a: "Brasília", wiki: "Brasília" }
-            ]
-          },
-          {
-            title: "Gebirge & Inseln",
-            clues: [
-              { q: "Höchster Berg der Erde.", a: "Mount Everest", wiki: "Mount Everest" },
-              { q: "Größte Insel der Welt (ohne Kontinente).", a: "Grönland", wiki: "Greenland" },
-              { q: "Vulkaninsel im Mittelmeer mit dem Ätna.", a: "Sizilien", wiki: "Sicily" },
-              { q: "Gebirgszug entlang der Westküste Südamerikas.", a: "Anden", wiki: "Andes" },
-              { q: "Archipel vor der Küste Ecuadors mit endemischer Tierwelt.", a: "Galápagos-Inseln", wiki: "Galápagos Islands" }
-            ]
-          },
-          {
-            title: "Wissenschaft & Welt",
-            clues: [
-              { q: "Planet mit dem auffälligsten Ringsystem.", a: "Saturn", wiki: "Saturn" },
-              { q: "Kleinster Ozean der Erde.", a: "Arktischer Ozean", wiki: "Arctic Ocean" },
-              { q: "Meeresenge zwischen Spanien und Marokko.", a: "Straße von Gibraltar", wiki: "Strait of Gibraltar" },
-              { q: "Wüste im Süden Afrikas.", a: "Kalahari", wiki: "Kalahari Desert" },
-              { q: "Klimazone rund um den Äquator mit hoher Luftfeuchtigkeit.", a: "Tropischer Regenwald", wiki: "Tropical rainforest" }
-            ]
+      function getOrCreateUserId() {
+        try {
+          let id = localStorage.getItem(USER_ID_KEY);
+          if (!id) {
+            id = "u_" + Math.random().toString(36).slice(2, 10);
+            localStorage.setItem(USER_ID_KEY, id);
           }
-        ]
-      };
+          return id;
+        } catch (e) {
+          return "u_local";
+        }
+      }
 
-      function cloneBoard(b) {
-        return JSON.parse(JSON.stringify(b));
+      const userId = getOrCreateUserId();
+
+      function clone(obj) {
+        return JSON.parse(JSON.stringify(obj));
+      }
+
+      function pickCluesForCategory(cat, seenSet, count) {
+        const fresh = cat.clues.filter((c) => !seenSet[c.id]);
+        const source = fresh.length >= count ? fresh : cat.clues;
+        const copy = clone(source);
+        for (let i = copy.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [copy[i], copy[j]] = [copy[j], copy[i]];
+        }
+        return copy.slice(0, count);
+      }
+
+      function buildRoundCategories(seenSet, excludeTitles) {
+        const exclude = new Set(excludeTitles || []);
+        const candidates = CATEGORY_POOL.filter((c) => !exclude.has(c.title));
+        const base = candidates.length >= 6 ? candidates : CATEGORY_POOL;
+        const shuffled = clone(base);
+        for (let i = shuffled.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+        }
+        return shuffled.slice(0, 6).map((cat) => ({
+          title: cat.title,
+          clues: pickCluesForCategory(cat, seenSet, 5)
+        }));
       }
 
       function defaultState() {
+        const seen = {};
         return {
           players: [
             { name: "Spieler 1", score: 0 },
@@ -516,8 +534,10 @@
             { name: "Spieler 4", score: 0 }
           ],
           activePlayer: 0,
-          board: cloneBoard(FALLBACK_BOARD),
+          roundNumber: 1,
+          categories: buildRoundCategories(seen, []),
           used: {},
+          seenClues: seen,
           history: []
         };
       }
@@ -527,7 +547,7 @@
           const raw = localStorage.getItem(STORAGE_KEY);
           if (!raw) return defaultState();
           const parsed = JSON.parse(raw);
-          if (!parsed || !parsed.board || !Array.isArray(parsed.board.categories) || parsed.board.categories.length === 0) {
+          if (!parsed || !Array.isArray(parsed.categories) || parsed.categories.length === 0) {
             return defaultState();
           }
           if (!Array.isArray(parsed.players) || parsed.players.length === 0) {
@@ -544,13 +564,12 @@
 
       let state = loadState();
       let activeClue = null;
+      let swapColIndex = null;
       let recognition = null;
       let isRecording = false;
 
       function saveState() {
-        try {
-          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-        } catch (e) {}
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
       }
 
       function showToast(msg) {
@@ -560,6 +579,14 @@
         el.classList.add("show");
         clearTimeout(showToast._t);
         showToast._t = setTimeout(() => el.classList.remove("show"), 2800);
+      }
+
+      function updatePoolBadge() {
+        const total = CATEGORY_POOL.reduce((sum, c) => sum + c.clues.length, 0);
+        const seenCount = Object.keys(state.seenClues || {}).length;
+        const free = Math.max(0, total - seenCount);
+        const badge = document.getElementById("poolBadge");
+        if (badge) badge.textContent = `Pool: ${free}/${total} frei`;
       }
 
       function renderPlayers() {
@@ -655,22 +682,31 @@
 
       function renderBoard() {
         const badge = document.getElementById("roundBadge");
-        if (badge) badge.textContent = `Runde ${state.board.roundNumber || 1}`;
+        if (badge) badge.textContent = `Runde ${state.roundNumber || 1}`;
+        updatePoolBadge();
         const board = document.getElementById("board");
         if (!board) return;
         board.innerHTML = "";
 
-        state.board.categories.forEach((cat) => {
+        state.categories.forEach((cat, col) => {
           const header = document.createElement("div");
           header.className = "cat-header";
-          header.textContent = cat.title;
+          const titleSpan = document.createElement("div");
+          titleSpan.textContent = cat.title;
+
+          const swapBtn = document.createElement("button");
+          swapBtn.className = "cat-swap-btn";
+          swapBtn.textContent = "↻ Tauschen";
+          swapBtn.addEventListener("click", () => openSwapModal(col));
+
+          header.append(titleSpan, swapBtn);
           board.appendChild(header);
         });
 
         for (let row = 0; row < 5; row++) {
-          state.board.categories.forEach((cat, col) => {
-            const clue = (cat.clues && cat.clues[row]) ? cat.clues[row] : { q: "Frage fehlt", a: "-", wiki: "" };
-            const key = `${state.board.roundNumber || 1}-${col}-${row}`;
+          state.categories.forEach((cat, col) => {
+            const clue = (cat.clues && cat.clues[row]) ? cat.clues[row] : { id: `fallback-${col}-${row}`, q: "Frage fehlt", a: "-", wiki: "" };
+            const key = `${state.roundNumber || 1}-${col}-${row}-${clue.id || clue.q}`;
             const isUsed = Boolean(state.used[key]);
             const tile = document.createElement("button");
             tile.className = "tile" + (isUsed ? " used" : "");
@@ -680,6 +716,44 @@
             board.appendChild(tile);
           });
         }
+      }
+
+      function openSwapModal(col) {
+        swapColIndex = col;
+        const grid = document.getElementById("catPoolGrid");
+        grid.innerHTML = "";
+        const currentTitles = new Set(state.categories.map((c) => c.title));
+
+        CATEGORY_POOL.forEach((cat) => {
+          const freshCount = cat.clues.filter((c) => !state.seenClues[c.id]).length;
+          const btn = document.createElement("button");
+          const isCurrent = currentTitles.has(cat.title);
+          btn.textContent = `${isCurrent ? "✓ " : ""}${cat.title} (${freshCount} neu)`;
+          btn.style.opacity = isCurrent ? "0.6" : "1";
+          btn.addEventListener("click", () => {
+            state.categories[swapColIndex] = {
+              title: cat.title,
+              clues: pickCluesForCategory(cat, state.seenClues, 5)
+            };
+            saveState();
+            renderBoard();
+            document.getElementById("swapModal").classList.remove("open");
+            showToast(`Kategorie getauscht zu „${cat.title}“!`);
+          });
+          grid.appendChild(btn);
+        });
+
+        document.getElementById("swapModal").classList.add("open");
+      }
+
+      function startNewRound() {
+        state.roundNumber = (state.roundNumber || 1) + 1;
+        state.used = {};
+        const currentTitles = state.categories.map((c) => c.title);
+        state.categories = buildRoundCategories(state.seenClues, currentTitles);
+        saveState();
+        renderBoard();
+        showToast(`Runde ${state.roundNumber} mit frischen Fragen gestartet!`);
       }
 
       async function fetchWikiThumb(lang, title) {
@@ -735,14 +809,17 @@
       function finalizeClue() {
         if (!activeClue) return;
         state.used[activeClue.key] = true;
+        if (activeClue.clue && activeClue.clue.id) {
+          state.seenClues[activeClue.clue.id] = true;
+        }
         state.history.unshift({
-          round: state.board.roundNumber || 1,
+          round: state.roundNumber || 1,
           category: activeClue.categoryTitle,
           points: activeClue.points,
           q: activeClue.clue.q,
           a: activeClue.clue.a
         });
-        state.history = state.history.slice(0, 120);
+        state.history = state.history.slice(0, 300);
         advanceTurn();
         saveState();
         renderPlayers();
@@ -752,20 +829,9 @@
       function openQuestionModal(col, row, clue, key) {
         const points = POINT_VALUES[row];
         const half = Math.round(points * 0.5);
-        const categoryTitle = state.board.categories[col].title;
+        const categoryTitle = state.categories[col].title;
         const currentPlayer = state.players[state.activePlayer];
-        activeClue = {
-          col,
-          row,
-          clue,
-          key,
-          points,
-          half,
-          categoryTitle,
-          originalIdx: state.activePlayer,
-          inSteal: false,
-          stealResolved: false
-        };
+        activeClue = { col, row, clue, key, points, half, categoryTitle, originalIdx: state.activePlayer };
 
         document.getElementById("modalCategory").textContent = categoryTitle;
         document.getElementById("modalTurnPill").textContent = `Dran: ${currentPlayer.name}`;
@@ -777,9 +843,7 @@
         document.getElementById("correctBtn").textContent = `✅ Richtig (+${points})`;
         document.getElementById("wrongBtn").textContent = `❌ Falsch (-${half})`;
         document.getElementById("mainActionPanel").style.display = "block";
-
-        const stealPanel = document.getElementById("stealPanel");
-        stealPanel.classList.remove("open");
+        document.getElementById("stealPanel").classList.remove("open");
 
         const answerBox = document.getElementById("modalAnswer");
         answerBox.textContent = `Lösung: ${clue.a}`;
@@ -841,119 +905,46 @@
         stealPanel.classList.add("open");
       }
 
-      // Speech recognition (Mikrofon)
       function stopMic() {
         if (recognition && isRecording) {
           try { recognition.stop(); } catch (e) {}
         }
         isRecording = false;
         const btn = document.getElementById("micBtn");
-        if (btn) {
-          btn.classList.remove("recording");
-          btn.textContent = "🎤 Mikro";
-        }
+        if (btn) { btn.classList.remove("recording"); btn.textContent = "🎤 Mikro"; }
       }
 
       function toggleMic() {
         const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
-        if (!SpeechRec) {
-          showToast("Mikrofon-Spracherkennung wird in diesem Browser nicht unterstützt.");
-          return;
-        }
-        if (isRecording) {
-          stopMic();
-          return;
-        }
+        if (!SpeechRec) { showToast("Mikrofon wird in diesem Browser nicht unterstützt."); return; }
+        if (isRecording) { stopMic(); return; }
         try {
           recognition = new SpeechRec();
           recognition.lang = "de-DE";
           recognition.interimResults = false;
           recognition.maxAlternatives = 1;
-
           const btn = document.getElementById("micBtn");
           isRecording = true;
           btn.classList.add("recording");
           btn.textContent = "⏹ Stopp";
-
           recognition.onresult = (event) => {
             const transcript = event.results[0][0].transcript;
             document.getElementById("spokenAnswerInput").value = transcript;
             showToast(`Verstanden: "${transcript}"`);
           };
-          recognition.onerror = () => {
-            showToast("Mikrofon-Fehler oder keine Berechtigung.");
-            stopMic();
-          };
-          recognition.onend = () => {
-            stopMic();
-          };
+          recognition.onerror = () => { showToast("Mikrofon-Fehler."); stopMic(); };
+          recognition.onend = () => stopMic();
           recognition.start();
-        } catch (e) {
-          showToast("Mikrofon konnte nicht gestartet werden.");
-          stopMic();
-        }
-      }
-
-      async function generateNewRoundWithGemini() {
-        const apiKey = (localStorage.getItem(API_KEY_STORAGE) || "").trim();
-        if (!apiKey) {
-          showToast("Bitte zuerst einen Gemini API-Key hinterlegen.");
-          openApiModal();
-          return;
-        }
-
-        const nextRound = (state.board.roundNumber || 1) + 1;
-        const pastQuestions = state.history.slice(0, 40).map((h) => h.q).join(" | ");
-        const prompt = `Erstelle eine neue Jeopardy-Runde (Runde ${nextRound}) auf Deutsch mit genau 6 Kategorien (Schwerpunkt Geografie, Weltwissen, Wahrzeichen, Personen). Jede Kategorie hat genau 5 Fragen (Schwierigkeit steigend). Vermeide diese bereits gespielten Fragen: ${pastQuestions || "keine"}.
-Antworte AUSSCHLIESSLICH als gültiges JSON ohne Markdown-Codeblöcke mit diesem Schema:
-{"categories":[{"title":"Kategorie","clues":[{"q":"Frage","a":"Antwort","wiki":"Wikipedia-Seitentitel"}]}]}`;
-
-        const btn = document.getElementById("newRoundBtn");
-        btn.disabled = true;
-        btn.textContent = "⏳ Generiere...";
-        try {
-          const res = await fetch(
-            `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`,
-            {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({
-                contents: [{ parts: [{ text: prompt }] }],
-                generationConfig: { responseMimeType: "application/json" }
-              })
-            }
-          );
-          if (!res.ok) throw new Error(`HTTP ${res.status}`);
-          const data = await res.json();
-          const text = data && data.candidates && data.candidates[0] && data.candidates[0].content && data.candidates[0].content.parts && data.candidates[0].content.parts[0] ? data.candidates[0].content.parts[0].text : "";
-          const parsed = JSON.parse(text);
-          if (!Array.isArray(parsed.categories) || parsed.categories.length !== 6) {
-            throw new Error("Ungültiges Kategorie-Format");
-          }
-          state.board = { roundNumber: nextRound, categories: parsed.categories };
-          saveState();
-          renderBoard();
-          showToast(`Runde ${nextRound} wurde live generiert!`);
-        } catch (err) {
-          showToast(`Fehler bei Gemini: ${err.message}`);
-        } finally {
-          btn.disabled = false;
-          btn.textContent = "✨ Neue Runde";
-        }
-      }
-
-      function openApiModal() {
-        document.getElementById("apiKeyInput").value = localStorage.getItem(API_KEY_STORAGE) || "";
-        document.getElementById("apiModal").classList.add("open");
+        } catch (e) { stopMic(); }
       }
 
       function renderHistory() {
+        document.getElementById("profileInfo").textContent =
+          `Profil-ID: ${userId} · Gesperrte Fragen: ${Object.keys(state.seenClues || {}).length}`;
         const list = document.getElementById("historyList");
-        if (!state.history.length) {
-          list.textContent = "Noch keine Fragen gespielt.";
-          return;
-        }
+        if (!state.history.length) { list.textContent = "Noch keine Fragen gespielt."; return; }
         list.innerHTML = state.history
+          .slice(0, 80)
           .map((h) => `<div><strong>R${h.round} · ${h.category} (${h.points})</strong>: ${h.q} → <em>${h.a}</em></div>`)
           .join("");
       }
@@ -965,7 +956,7 @@ Antworte AUSSCHLIESSLICH als gültiges JSON ohne Markdown-Codeblöcke mit diesem
         renderPlayers();
         showToast(`Spieler ${num} hinzugefügt.`);
       });
-
+      document.getElementById("newRoundBtn").addEventListener("click", startNewRound);
       document.getElementById("correctBtn").addEventListener("click", () => {
         if (!activeClue) return;
         const p = state.players[activeClue.originalIdx];
@@ -975,7 +966,6 @@ Antworte AUSSCHLIESSLICH als gültiges JSON ohne Markdown-Codeblöcke mit diesem
         document.getElementById("modalAnswer").classList.add("visible");
         finalizeClue();
       });
-
       document.getElementById("wrongBtn").addEventListener("click", () => {
         if (!activeClue) return;
         const p = state.players[activeClue.originalIdx];
@@ -985,34 +975,25 @@ Antworte AUSSCHLIESSLICH als gültiges JSON ohne Markdown-Codeblöcke mit diesem
         document.getElementById("mainActionPanel").style.display = "none";
         showStealOptions();
       });
-
       document.getElementById("noStealBtn").addEventListener("click", () => {
         document.getElementById("stealPanel").classList.remove("open");
         document.getElementById("modalAnswer").classList.add("visible");
         finalizeClue();
       });
-
       document.getElementById("revealBtn").addEventListener("click", () => {
         document.getElementById("modalAnswer").classList.add("visible");
       });
-
       document.getElementById("closeModalBtn").addEventListener("click", closeQuestionModal);
       document.getElementById("micBtn").addEventListener("click", toggleMic);
-      document.getElementById("newRoundBtn").addEventListener("click", generateNewRoundWithGemini);
-      document.getElementById("apiKeyBtn").addEventListener("click", openApiModal);
-      document.getElementById("saveApiKeyBtn").addEventListener("click", () => {
-        const val = document.getElementById("apiKeyInput").value.trim();
-        if (val) localStorage.setItem(API_KEY_STORAGE, val);
-        document.getElementById("apiModal").classList.remove("open");
-        showToast("API-Key lokal gespeichert.");
+      document.getElementById("closeSwapBtn").addEventListener("click", () => {
+        document.getElementById("swapModal").classList.remove("open");
       });
-      document.getElementById("clearApiKeyBtn").addEventListener("click", () => {
-        localStorage.removeItem(API_KEY_STORAGE);
-        document.getElementById("apiKeyInput").value = "";
-        showToast("API-Key gelöscht.");
-      });
-      document.getElementById("cancelApiKeyBtn").addEventListener("click", () => {
-        document.getElementById("apiModal").classList.remove("open");
+      document.getElementById("recycleCatBtn").addEventListener("click", () => {
+        state.seenClues = {};
+        saveState();
+        updatePoolBadge();
+        if (swapColIndex !== null) openSwapModal(swapColIndex);
+        showToast("Alle Pool-Fragen wieder freigegeben.");
       });
       document.getElementById("historyBtn").addEventListener("click", () => {
         renderHistory();
@@ -1021,17 +1002,53 @@ Antworte AUSSCHLIESSLICH als gültiges JSON ohne Markdown-Codeblöcke mit diesem
       document.getElementById("closeHistoryBtn").addEventListener("click", () => {
         document.getElementById("historyModal").classList.remove("open");
       });
-      document.getElementById("clearHistoryBtn").addEventListener("click", () => {
+      document.getElementById("clearSeenBtn").addEventListener("click", () => {
+        state.seenClues = {};
         state.history = [];
         saveState();
         renderHistory();
+        updatePoolBadge();
+        showToast("Historie & Sperren geleert.");
+      });
+      document.getElementById("saveLoadBtn").addEventListener("click", () => {
+        document.getElementById("saveJsonArea").value = JSON.stringify({ userId, state });
+        document.getElementById("saveLoadModal").classList.add("open");
+      });
+      document.getElementById("copySaveBtn").addEventListener("click", () => {
+        const area = document.getElementById("saveJsonArea");
+        area.select();
+        navigator.clipboard?.writeText(area.value).catch(() => {});
+        showToast("Spielstand kopiert.");
+      });
+      document.getElementById("importSaveBtn").addEventListener("click", () => {
+        try {
+          const raw = JSON.parse(document.getElementById("saveJsonArea").value);
+          const imported = raw.state || raw;
+          if (!imported || !Array.isArray(imported.categories)) throw new Error("Ungültiges Format");
+          state = { ...defaultState(), ...imported };
+          saveState();
+          renderPlayers();
+          renderBoard();
+          document.getElementById("saveLoadModal").classList.remove("open");
+          showToast("Spielstand geladen.");
+        } catch (e) {
+          showToast("JSON ungültig.");
+        }
+      });
+      document.getElementById("closeSaveLoadBtn").addEventListener("click", () => {
+        document.getElementById("saveLoadModal").classList.remove("open");
       });
       document.getElementById("resetBtn").addEventListener("click", () => {
+        const keepSeen = state.seenClues || {};
+        const keepHistory = state.history || [];
         state = defaultState();
+        state.seenClues = keepSeen;
+        state.history = keepHistory;
+        state.categories = buildRoundCategories(state.seenClues, []);
         saveState();
         renderPlayers();
         renderBoard();
-        showToast("Spiel zurückgesetzt.");
+        showToast("Runde zurückgesetzt (Historie bleibt erhalten).");
       });
       document.getElementById("modalImage").addEventListener("click", (e) => {
         document.getElementById("lightboxImg").src = e.target.src;
